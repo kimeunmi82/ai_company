@@ -123,7 +123,7 @@ main .seat em,main .seat time{display:none}
 }
 
 </style>
-<header><strong><i></i><span>AI OFFICE</span></strong><nav><a href="#schedule">일정·결재</a><a href="#map">사무실 전경</a><a href="http://127.0.0.1:4173/" rel="noreferrer noopener" target="_blank">GPT 요청 · 실시간 업무 ↗ (서버 실행 Mac)</a><button id="start">요청 초안 작성</button></nav></header>
+<header><strong><i></i><span>AI OFFICE</span></strong><nav><a href="#schedule">일정·결재</a><a href="#map">사무실 전경</a><a href="http://127.0.0.1:4173/" rel="noreferrer noopener" target="_blank">GPT 요청 · 실시간 업무 ↗ (서버 실행 Mac)</a><button id="start">Alex~</button></nav></header>
 <div class="brief">
 <div class="panel" id="schedule">
 <div class="strip"><b id="agendaTitle" aria-live="polite">대표님 오늘의 일정</b><span id="dateK"></span></div>
@@ -178,8 +178,8 @@ main .seat em,main .seat time{display:none}
 <label>업무 구분<select id="kind"><option>업무 지시</option><option>진행 확인</option><option>결과 검토</option></select></label>
 <label>관련 부서<select id="team"></select></label>
 <label>요청 내용<textarea required maxlength="4000" rows="4" placeholder="필요한 결과와 기한을 적어 주세요."></textarea></label>
-<p>초안을 복사해 알렉스와의 대화에 붙여 넣으세요. 이 화면에서 전송되지는 않습니다.</p>
-<div class="line"><button type="button" onclick="this.closest('dialog').close()">닫기</button><button type="submit">초안 복사</button></div><output aria-live="polite"></output></form></dialog>
+<p>실행하면 ChatGPT 새 대화로 요청을 보냅니다. 요청 내용이 주소와 방문 기록에 남을 수 있으니 개인정보나 기밀은 입력하지 마세요.</p>
+<div class="line"><button type="button" onclick="this.closest('dialog').close()">닫기</button><button type="submit">실행</button></div><output aria-live="polite"></output></form></dialog>
 <script>
 const base=[
 ['비서실','업무 배정 · 일정 · 메일 · 구인구직',['Alex / 업무 배정·취합·보고','A1 / 메일 정리·구인구직 등 사무 업무','A2 / 개인비서(가족·교회·개인 업무) 및 전체 일정 관리']],
@@ -207,13 +207,16 @@ people.forEach((person,j)=>{let s=el(floor,'div','');s.className='seat';let [who
 }
 $('#start').onclick=()=>ask()
 
-$('#compose').onsubmit=async e=>{
+$('#compose').onsubmit=e=>{
  e.preventDefault()
  const field=$('#compose textarea'),out=$('#compose output')
- if(!field.value.trim()){field.focus();return}
+ if(!field.value.trim()){out.textContent='요청 내용을 입력해 주세요.';field.focus();return}
  const text='알렉스, ['+$('#kind').value+' · '+$('#team').value+'] '+field.value.trim()
- try{await navigator.clipboard.writeText(text);out.textContent='초안을 복사했습니다. 대화에 붙여 넣어 주세요.'}
- catch{field.select();out.textContent='선택한 내용을 직접 복사해 주세요.'}
+ const url=new URL('https://chatgpt.com/')
+ url.searchParams.set('q',text)
+ if(url.href.length>8000){out.textContent='주소로 보내기에는 내용이 깁니다. 요청을 나눠 주세요.';return}
+ window.open(url.href,'_blank','noopener,noreferrer')
+ out.textContent='ChatGPT에서 전송 여부를 확인하세요. 창이 열리지 않으면 팝업을 허용해 주세요.'
 }
 render()
 const kst=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
