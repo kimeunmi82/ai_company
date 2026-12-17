@@ -178,7 +178,7 @@ main .seat em,main .seat time{display:none}
 <label>업무 구분<select id="kind"><option>업무 지시</option><option>진행 확인</option><option>결과 검토</option></select></label>
 <label>관련 부서<select id="team"></select></label>
 <label>요청 내용<textarea required maxlength="4000" rows="4" placeholder="필요한 결과와 기한을 적어 주세요."></textarea></label>
-<p>실행하면 새 ChatGPT 창에 요청을 자동으로 보내고 그곳에서 결과를 확인합니다. 요청 내용이 주소와 방문 기록에 남을 수 있으니 개인정보나 기밀은 입력하지 마세요.</p>
+<p>Alex 확장 미연결 · <a href="./alex-chrome.zip" download>Chrome 확장 다운로드</a> · 압축을 풀고 Chrome 확장 프로그램에서 개발자 모드를 켠 뒤 폴더를 로드하세요. 설치 전에는 새 창에서 보내기를 눌러야 할 수 있습니다. 요청 내용이 주소와 방문 기록에 남을 수 있으니 개인정보나 기밀은 입력하지 마세요.</p>
 <div class="line"><button type="button" onclick="this.closest('dialog').close()">닫기</button><button type="submit">실행</button></div><output aria-live="polite"></output></form></dialog>
 <script>
 const base=[
@@ -218,11 +218,12 @@ $('#compose').onsubmit=e=>{
   '업무 구분: '+$('#kind').value+' · 관련 부서: '+$('#team').value,
   '요청 내용:',field.value.trim()
  ].join(String.fromCharCode(10))
+ if(!e.currentTarget.dispatchEvent(new CustomEvent('alex-run',{detail:text,cancelable:true})))return
  const url=new URL('https://chatgpt.com/')
  url.searchParams.set('q',text)
  if(url.href.length>8000){out.textContent='주소로 보내기에는 내용이 깁니다. 요청을 나눠 주세요.';return}
  window.open(url.href,'_blank','popup=yes,width=980,height=820,resizable=yes,scrollbars=yes,noopener,noreferrer')
- out.textContent='새 ChatGPT 창에서 결과를 확인하세요. 창이 열리지 않으면 팝업을 허용한 뒤 다시 실행하세요.'
+ out.textContent='확장 미연결 · 새 창에 입력만 된 경우 보내기를 누르세요. 창이 열리지 않으면 팝업을 허용한 뒤 다시 실행하세요.'
 }
 render()
 const kst=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
