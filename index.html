@@ -178,7 +178,7 @@ main .seat em,main .seat time{display:none}
 <label>업무 구분<select id="kind"><option>업무 지시</option><option>진행 확인</option><option>결과 검토</option></select></label>
 <label>관련 부서<select id="team"></select></label>
 <label>요청 내용<textarea required maxlength="4000" rows="4" placeholder="필요한 결과와 기한을 적어 주세요."></textarea></label>
-<p>실행하면 ChatGPT 새 대화로 요청을 보냅니다. 요청 내용이 주소와 방문 기록에 남을 수 있으니 개인정보나 기밀은 입력하지 마세요.</p>
+<p>실행하면 새 ChatGPT 창에 요청을 자동으로 보내고 그곳에서 결과를 확인합니다. 요청 내용이 주소와 방문 기록에 남을 수 있으니 개인정보나 기밀은 입력하지 마세요.</p>
 <div class="line"><button type="button" onclick="this.closest('dialog').close()">닫기</button><button type="submit">실행</button></div><output aria-live="polite"></output></form></dialog>
 <script>
 const base=[
@@ -211,12 +211,18 @@ $('#compose').onsubmit=e=>{
  e.preventDefault()
  const field=$('#compose textarea'),out=$('#compose output')
  if(!field.value.trim()){out.textContent='요청 내용을 입력해 주세요.';field.focus();return}
- const text='알렉스, ['+$('#kind').value+' · '+$('#team').value+'] '+field.value.trim()
+ const text=[
+  '알렉스, 다음 업무를 지금 수행하고 대표님께 결과를 바로 보여 주세요.',
+  '접수 확인이나 계획만 답하지 말고 가능한 작업부터 완료하세요. 필요한 정보나 권한이 부족하면 그 부분만 명시하세요.',
+  '메일 발송, 게시, 일정 변경 등 외부 실행은 초안을 제시한 뒤 대표님의 별도 승인을 기다리세요. 실제로 수행한 일만 보고하세요.',
+  '업무 구분: '+$('#kind').value+' · 관련 부서: '+$('#team').value,
+  '요청 내용:',field.value.trim()
+ ].join(String.fromCharCode(10))
  const url=new URL('https://chatgpt.com/')
  url.searchParams.set('q',text)
  if(url.href.length>8000){out.textContent='주소로 보내기에는 내용이 깁니다. 요청을 나눠 주세요.';return}
- window.open(url.href,'_blank','noopener,noreferrer')
- out.textContent='ChatGPT에서 전송 여부를 확인하세요. 창이 열리지 않으면 팝업을 허용해 주세요.'
+ window.open(url.href,'_blank','popup=yes,width=980,height=820,resizable=yes,scrollbars=yes,noopener,noreferrer')
+ out.textContent='새 ChatGPT 창에서 결과를 확인하세요. 창이 열리지 않으면 팝업을 허용한 뒤 다시 실행하세요.'
 }
 render()
 const kst=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
