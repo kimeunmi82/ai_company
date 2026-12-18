@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "AI OFFICE · Alex 실행",
+  "description": "AI OFFICE에서 직접 실행한 업무의 ChatGPT 답변을 Mac의 Alex 봇에서 대표님 개인 대화로 전달합니다.",
+  "version": "1.2.0",
+  "permissions": [
+    "scripting",
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "alex.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://127.0.0.1/*",
+        "https://kimeunmi82.github.io/ai_company/*"
+      ],
+      "js": [
+        "office.js"
+      ],
+      "run_at": "document_end"
+    }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu7TktWCTL/25ES9VBkcItwSPuC2wGfP3d4uKtbqPCvpLWO+uae8Oip8EHkWvCtaRbD3ux6k4a4CMvZ8rPDf2jdRfsttT/MRGQdyPkl37/c3g5AVD9rcKMnkxhGhEXe3wFUMWrxzQtt0E5EW2W6GHhc2X49grYA2WJEvUbKov9tgR0hrJZjjKSNOHEHxYpgW+5cG06JxOzq5kSOzuQOxySJHs2YVuR0u0Q2BZmUWJNgO9KBW4nwuAI64IKB/BRpaGoK1ggyRgj9gxLKuZlC5FdhsX76aNAfi9QbKR8qzQZqD49ljWv64b8NqITMCj1iJgm4hnySlNNwPdThYP0zrvDwIDAQAB"
+}

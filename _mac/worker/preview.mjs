@@ -1,3 +1,4 @@
+import {acceptReply} from './pc-replies.mjs'
 import {panel} from './telegram-panel.mjs'
 import {createServer} from 'node:http'
 import {mkdirSync,readFileSync,existsSync,statSync} from 'node:fs'
@@ -12,6 +13,7 @@ createServer(async(req,res)=>{
  const path=req.url.split('?')[0]
  if(req.headers.host!==host)return res.writeHead(403).end()
  try{
+  if(path==='/pc-reply')return await acceptReply(req,res)
   if(path==='/tg')return await panel(req,res,origin)
   if(req.method==='GET'&&['/','/index.html'].includes(path)){
    res.setHeader('Content-Type','text/html;charset=utf-8')

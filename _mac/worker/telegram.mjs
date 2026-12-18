@@ -1,3 +1,4 @@
+import {replies} from './pc-replies.mjs'
 import {randomBytes} from 'node:crypto'
 import {live} from './live.mjs'
 import {openOffice} from './sqlite.mjs'
@@ -91,7 +92,7 @@ async function main(){
  const me=await call('getMe')
  if((await call('getWebhookInfo')).url){console.log('이미 다른 서비스에서 사용 중인 봇입니다. 전용 봇을 사용하세요.');return}
  mkdirSync('.local',{recursive:true})
- const bot=officeBot(openOffice('.local/office.sqlite'),me.id)
+ const db=openOffice('.local/office.sqlite'),bot=officeBot(db,me.id),pc=replies(db)
  console.log('Alex · @'+me.username)
  if(!bot.config().owner)console.log('10분 안에 본인의 텔레그램에서 아래 링크를 열고 시작을 누르세요. 링크를 공유하지 마세요.\nhttps://t.me/'+me.username+'?start='+bot.key)
  else console.log('등록된 대표님 개인 대화와 연결했습니다.')
@@ -106,6 +107,7 @@ async function main(){
     if(u.callback_query)await call('answerCallbackQuery',{callback_query_id:u.callback_query.id,text:result||'권한이 없거나 처리한 요청입니다.'}).catch(()=>{})
     if(result)await send({text:result})
    }
+   await pc.flush(me.id,bot.config().owner,send)
    if(bot.config().owner)for(const item of bot.notices()){await send(item.msg);item.ack()}
   }catch(e){
    if(['401','409'].includes(e.message)){console.log('인증 오류 또는 중복 실행입니다. 토큰과 실행 창을 확인하세요.');return}
