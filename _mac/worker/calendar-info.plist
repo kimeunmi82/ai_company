@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.aioffice.reader</string>
+<key>CFBundleName</key><string>AI OFFICE</string>
+<key>NSCalendarsFullAccessUsageDescription</key><string>AI OFFICE에서 지정한 Google 캘린더의 오늘과 내일 일정을 읽어서 표시합니다.</string>
+</dict></plist>

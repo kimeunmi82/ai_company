@@ -1,0 +1,62 @@
+<details id="tgPanel" style="margin:0 0 16px;padding:12px 16px">
+<summary style="cursor:pointer"><b>Alex · 텔레그램 업무함</b>　<span id="tgInfo">연결 확인 중</span></summary>
+<p style="margin:12px 0">대표님과 연결된 개인 대화로만 보냅니다. 결재는 해당 초안에만 적용되며 외부 작업은 실행하지 않습니다.</p>
+<div id="tgList" style="overflow-wrap:anywhere"></div>
+<dialog id="tgDialog"><form id="tgWrite">
+<h2 id="tgTitle"></h2><p id="tgRequest"></p>
+<label>처리 상태<select id="tgState"><option>확인 대기</option><option>완료</option><option>보류</option><option>오류</option></select></label>
+<label>결재 초안 또는 처리 결과<textarea required maxlength="1500" rows="5"></textarea></label>
+<div class="line"><button type="button" id="tgCancel">취소</button><button type="submit">텔레그램 전송 예약</button></div><output></output>
+</form></dialog>
+</details>
+<script>
+;(()=>{
+ const get=id=>document.getElementById(id),d=get('tgDialog'),f=get('tgWrite'),out=f.querySelector('output')
+ let item,previous
+ get('tgCancel').onclick=()=>d.close()
+ async function refreshTelegram(){
+  try{
+   const res=await fetch('/tg',{cache:'no-store'})
+   if(!res.ok)throw Error()
+   const data=await res.json()
+   get('tgInfo').textContent=data.online?'연결됨':data.paired?'Mac 봇 연결 대기':'봇 연결 필요'
+   const signature=JSON.stringify(data.jobs)
+   if(signature===previous)return
+   previous=signature
+   const list=get('tgList')
+   list.replaceChildren()
+   if(!data.jobs.length)list.textContent='접수된 지시가 없습니다.'
+   for(const r of data.jobs){
+    const row=document.createElement('div'),p=document.createElement('p')
+    row.style.cssText='padding:10px 0;border-top:1px solid #ddd;white-space:pre-wrap'
+    p.textContent='#'+r.number+' · '+(r.state||'접수')+(r.decision?' · 결재 '+r.decision:'')+'　'+r.message+(r.result?'\n'+r.result:'')
+    row.append(p);list.append(row)
+    if(['완료','오류'].includes(r.state))continue
+    const b=document.createElement('button')
+    b.textContent='결재 요청 · 결과 보고'
+    b.onclick=()=>{
+     item=r;f.reset();out.textContent=''
+     get('tgTitle').textContent='Alex 업무 #'+r.number
+     get('tgRequest').textContent=r.message
+     f.querySelector('textarea').value=r.result||''
+     d.showModal()
+    }
+    row.append(b)
+   }
+  }catch{get('tgInfo').textContent='조회 실패'}
+ }
+ f.onsubmit=async e=>{
+  e.preventDefault()
+  const b=f.querySelector('[type=submit]')
+  if(b.disabled)return
+  b.disabled=true
+  try{
+   const res=await fetch('/tg',{method:'POST',headers:{'Content-Type':'application/json','x-office':'1'},body:JSON.stringify({number:item.number,at:item.at,decision:item.decision,state:get('tgState').value,result:f.querySelector('textarea').value.trim()})})
+   if(!res.ok)throw Error()
+   d.close();await refreshTelegram()
+  }catch{out.textContent='등록 실패 · 결재 상태 및 최신 내용을 확인하세요.'}
+  finally{b.disabled=false}
+ }
+ refreshTelegram();setInterval(()=>{if(!document.hidden)refreshTelegram()},5000)
+})()
+</script>
