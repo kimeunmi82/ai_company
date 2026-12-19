@@ -16,16 +16,17 @@ int main(int argc,const char **argv){@autoreleasepool{
  }
  if([EKEventStore authorizationStatusForEntityType:EKEntityTypeEvent]!=EKAuthorizationStatusFullAccess){puts("NO_PERMISSION");return 3;}
  NSString *account=[[[NSString stringWithContentsOfFile:@".local/calendar-id" encoding:NSUTF8StringEncoding error:nil] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] lowercaseString];
- EKCalendar *personal=store.defaultCalendarForNewEvents,*business=nil;
+ EKCalendar *primary=store.defaultCalendarForNewEvents,*business=nil;
+ NSArray<EKCalendar *> *all=[store calendarsForEntityType:EKEntityTypeEvent];
  NSMutableArray *matches=[NSMutableArray array],*choices=[NSMutableArray array];
  NSString *chosen=[NSString stringWithContentsOfFile:@".local/business-calendar" encoding:NSUTF8StringEncoding error:nil];
- for(EKCalendar *c in [store calendarsForEntityType:EKEntityTypeEvent]){
+ for(EKCalendar *c in all){
   if(c.source.sourceType!=EKSourceTypeCalDAV)continue;
   [choices addObject:c];
   if(chosen.length?[chosen isEqual:c.calendarIdentifier]:(account.length && [c.title.lowercaseString isEqual:account]))[matches addObject:c];
  }
  if(matches.count==1)business=matches.firstObject;
- if(business && [business.calendarIdentifier isEqual:personal.calendarIdentifier])personal=nil;
+
  if([cmd isEqual:@"--connect"]){
   if(!business && choices.count && account.length && isatty(0)){
    printf("Google 업무 계정 %s의 캘린더를 선택하세요. 목록에 없으면 0을 입력하세요.\n",account.UTF8String);
@@ -37,12 +38,27 @@ int main(int argc,const char **argv){@autoreleasepool{
     if(n>0&&n<=index){
      business=choices[n-1];
      [business.calendarIdentifier writeToFile:@".local/business-calendar" atomically:YES encoding:NSUTF8StringEncoding error:nil];
-     if([personal.calendarIdentifier isEqual:business.calendarIdentifier])personal=nil;
+
     }
    }
   }
-  printf("Mac 개인 %s · Google 업무 %s\n",personal?"연결됨":"기본 개인 캘린더 확인 필요",business?"연결됨":"Mac 캘린더에서 Google 계정과 캘린더 이름 확인 필요");
-  return (personal||business)?0:5;
+ }
+ // Keep unrelated accounts, public subscriptions and the business calendar out of personal results.
+ NSMutableArray<EKCalendar *> *personal=[NSMutableArray array];
+ for(EKCalendar *c in all){
+  if([c.calendarIdentifier isEqual:business.calendarIdentifier] || c.isSubscribed ||
+     c.type==EKCalendarTypeBirthday || c.type==EKCalendarTypeSubscription)continue;
+  BOOL sameGoogle=business && [c.source.sourceIdentifier isEqual:business.source.sourceIdentifier];
+  BOOL icloud=[c.source.title caseInsensitiveCompare:@"iCloud"]==NSOrderedSame;
+  BOOL local=c.type==EKCalendarTypeLocal;
+  BOOL explicitPersonal=[[c.title stringByReplacingOccurrencesOfString:@" " withString:@""] isEqual:@"개인일정"];
+  BOOL defaultPersonal=[c.calendarIdentifier isEqual:primary.calendarIdentifier] &&
+                        !sameGoogle && ![c.title.lowercaseString isEqual:account];
+  if(local || icloud || defaultPersonal || (sameGoogle && explicitPersonal))[personal addObject:c];
+ }
+ if([cmd isEqual:@"--connect"]){
+  printf("Mac 개인 %lu개 · Google 업무 %s\n",(unsigned long)personal.count,business?"연결됨":"계정 확인 필요");
+  return (personal.count||business)?0:5;
  }
  if(argc!=4 || ![cmd isEqual:@"--range"])return 1;
  NSDateFormatter *fmt=[NSDateFormatter new];
@@ -53,10 +69,10 @@ int main(int argc,const char **argv){@autoreleasepool{
  if(!start||!end||[end timeIntervalSinceDate:start]<=0||[end timeIntervalSinceDate:start]>86400*62)return 6;
  NSMutableDictionary *out=[NSMutableDictionary dictionary];
  for(NSString *kind in @[@"개인",@"업무"]){
-  EKCalendar *cal=[kind isEqual:@"개인"]?personal:business;
-  if(!cal)continue;
+  NSArray *calendars=[kind isEqual:@"개인"]?personal:(business?@[business]:@[]);
+  if(!calendars.count)continue;
   NSMutableArray *rows=[NSMutableArray array];out[kind]=rows;
-  NSPredicate *pred=[store predicateForEventsWithStartDate:start endDate:end calendars:@[cal]];
+  NSPredicate *pred=[store predicateForEventsWithStartDate:start endDate:end calendars:calendars];
   for(EKEvent *e in [store eventsMatchingPredicate:pred]){
    if(e.status==EKEventStatusCanceled)continue;
    BOOL declined=NO;

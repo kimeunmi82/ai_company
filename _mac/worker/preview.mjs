@@ -1,3 +1,8 @@
+// Stop a launchd worker when its native supervisor exits during an update.
+if(process.env.ALEX_AGENT==='1'){
+ const supervisor=process.ppid
+ setInterval(()=>{if(process.ppid===1||process.ppid!==supervisor)process.exit(0)},1500).unref()
+}
 import {acceptReply} from './pc-replies.mjs'
 import {panel} from './telegram-panel.mjs'
 import {createServer} from 'node:http'
@@ -32,7 +37,7 @@ createServer(async(req,res)=>{
    res.setHeader('Content-Type','application/zip')
    return res.end(readFileSync(pages+'alex-chrome.zip'))
   }
-  if(path!=='/agenda'||req.method!=='POST'||req.headers.origin!==origin||req.headers['x-office']!=='1'||!['0','1'].includes(req.headers['x-day']))return res.writeHead(403).end()
+  if(path!=='/agenda'||req.method!=='POST'||req.headers.origin!==origin||req.headers['x-office']!=='1'||!/^-?\d{1,4}$/.test(req.headers['x-day']||'')||Math.abs(Number(req.headers['x-day']))>3650)return res.writeHead(403).end()
   const day=new Date(Date.now()+32400000+Number(req.headers['x-day'])*86400000).toISOString().slice(0,10)
   res.setHeader('Content-Type','application/json')
   const {items,missing,error}=collect({days:[day],kinds:['개인','업무']})

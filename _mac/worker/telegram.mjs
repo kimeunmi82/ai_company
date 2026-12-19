@@ -1,3 +1,8 @@
+// Stop a launchd worker when its native supervisor exits during an update.
+if(process.env.ALEX_AGENT==='1'){
+ const supervisor=process.ppid
+ setInterval(()=>{if(process.ppid===1||process.ppid!==supervisor)process.exit(0)},1500).unref()
+}
 import {autoAgenda} from './tg-agenda.mjs'
 import {replies} from './pc-replies.mjs'
 import {randomBytes} from 'node:crypto'

@@ -149,13 +149,19 @@ main .seat em,main .seat time{display:none}
 aside,aside .panel{min-width:0}
 @media(max-width:1000px) and (min-width:621px){aside .panel:first-child{grid-row:1/3}aside .panel:nth-child(2){grid-row:auto}aside .panel:last-child{grid-column:2}aside{align-items:start;grid-template-rows:auto 1fr}}
 
+#agendaDate{min-width:0;width:133px;max-width:100%;padding:4px;background:#fff;color:#193c39;font:600 12px system-ui}
+#agendaSource{padding:6px 13px;background:#eff7f4;color:#265349;font-size:12px;line-height:1.5;font-weight:650;min-height:30px}
+#agendaSource a{text-decoration:underline;font-size:13px}
+#agenda{max-height:260px}
+
 </style>
 <header><strong><i></i><span>AI OFFICE</span></strong><nav><a href="#schedule">일정·결재</a><a href="#map">사무실 전경</a><button id="start">Alex~</button></nav></header>
 <div id="alexStatus" role="status" style="text-align:right;font-size:14px;line-height:2"></div>
 <div class="brief">
 <div class="panel" id="schedule">
 <div class="strip"><b id="agendaTitle" aria-live="polite">대표님 일정</b><span id="dateK"></span><a id="forecast" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" title="일별 예보 · 최저 / 최고 기온 · Open-Meteo">날씨 확인 중</a></div>
-<div class="tools"><button id="todayBtn" aria-pressed="true">오늘</button><button id="tomorrowBtn" aria-pressed="false">내일</button><span id="agendaSource"></span><button id="reloadDay">새로고침</button><button id="addDay">＋ 일정</button></div>
+<div class="tools"><button id="todayBtn" aria-pressed="true">오늘</button><button id="tomorrowBtn" aria-pressed="false">내일</button><input type="date" id="agendaDate" aria-label="조회 날짜"><button id="reloadDay">새로고침</button><button id="addDay">＋ 일정</button></div>
+<div id="agendaSource" role="status"></div>
 <div id="daySlider" tabindex="0" role="region" aria-label="오늘과 내일 일정, 좌우로 넘기거나 방향키로 이동"><div class="rows" id="agenda"></div></div>
 <div class="footline"><span>A2 · 전체 일정 관리</span><a href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noopener">업무용 Google 캘린더 ↗</a></div>
 </div>
@@ -376,9 +382,12 @@ function dailyBoard(){
  function paintBoard(){
   const selected=selectedDay()
   $('#todayBtn').setAttribute('aria-pressed',String(!offset))
-  $('#tomorrowBtn').setAttribute('aria-pressed',String(!!offset))
+  $('#tomorrowBtn').setAttribute('aria-pressed',String(offset===1))
   $('#agendaTitle').textContent='대표님 일정'
   $('#dateK').textContent=selected.replace('-','년 ').replace('-','월 ')+'일 ('+'일월화수목금토'[new Date(selected+'T00:00Z').getUTCDay()]+')'
+  $('#agendaDate').hidden=!local
+  $('#agendaDate').value=selected
+  $('#forecast').hidden=offset!==0&&offset!==1
   showWeather()
   const agenda=$('#agenda'),docs=$('#docs')
   agenda.replaceChildren();docs.replaceChildren()
@@ -391,7 +400,7 @@ function dailyBoard(){
    el(body,'small',(e===next?'다음 일정 · ':'')+(e.id?'직접 등록':e.mac?'개인 일정':'업무 일정')).className=e.id?'manual':e.mac?'personal':'business'
    if(e.id)el(row,'button','삭제').onclick=()=>{if(confirm('이 브라우저에서 일정을 삭제할까요?')){try{const copy=read();copy.items=copy.items.filter(x=>x.id!==e.id);localStorage.setItem(key,JSON.stringify(copy));data=copy;paintBoard()}catch{failed()}}}
   }
-  if(!events.length)el(agenda,'p', /미연결|권한|실패|연결을 확인/.test($('#agendaSource').textContent)?'연결되지 않은 캘린더의 일정은 확인할 수 없습니다.':$('#agendaSource').textContent==='캘린더 확인 중'?'일정을 불러오고 있습니다.':(offset?'내일':'오늘')+' 표시할 일정이 없습니다.').className='blank'
+  if(!events.length)el(agenda,'p', offline&&location.protocol==='https:'?'실제 업무·개인 일정은 Mac용 AI OFFICE에서 확인하세요.':/미연결|권한|실패|연결을 확인/.test($('#agendaSource').textContent)?'연결되지 않은 캘린더의 일정은 확인할 수 없습니다.':$('#agendaSource').textContent==='캘린더 확인 중'?'일정을 불러오고 있습니다.':(offset===1?'내일':offset===0?'오늘':'선택한 날짜에')+' 표시할 일정이 없습니다.').className='blank'
   const n=data.docs.filter(d=>!d.approved).length
   const orders=(tasks||[]).filter(t=>t.channel==='telegram').sort((a,b)=>b.number-a.number)
   const waiting=orders.filter(t=>t.state==='확인 대기'&&!t.decision)
@@ -454,7 +463,7 @@ function dailyBoard(){
  for(const [btn,dialog] of [['#addDoc','#docDialog'],['#addDay','#dayDialog']])$(btn).onclick=()=>{
   if(btn==='#addDay'){
    formDate=selectedDay()
-   $('#addDayTitle').textContent=(offset?'내일':'오늘')+' 일정 추가 · '+formDate
+   $('#addDayTitle').textContent=(offset===1?'내일':offset===0?'오늘':'선택한 날짜에')+' 일정 추가 · '+formDate
   }
   $(dialog).querySelector('output').textContent='';$(dialog).showModal()
  }
@@ -489,6 +498,7 @@ function dailyBoard(){
  $('#approved').onclick=()=>{inbox=false;showDone=true;paintBoard()}
  async function loadAgenda(){
   const token=++revision,selected=selectedDay()
+  const requestedOffset=(Date.parse(selected)-Date.parse(day()))/86400000
   const label=$('#agendaSource'),button=$('#reloadDay')
   button.disabled=true;label.textContent='캘린더 확인 중'
   try{
@@ -498,13 +508,14 @@ function dailyBoard(){
     remote=record?.items||[]
     label.textContent=record?'Google · '+record.checked+' 기준 사본':'이 브라우저에만 저장'
    }else{
-    const res=await fetch('./agenda',{method:'POST',headers:{'x-office':'1','x-day':String(offset)},signal:AbortSignal.timeout(15000)})
+    const res=await fetch('./agenda',{method:'POST',headers:{'x-office':'1','x-day':String(requestedOffset)},signal:AbortSignal.timeout(15000)})
     const result=await res.json()
-    if(token!==revision)return
+    if(token!==revision||selected!==selectedDay())return
     if(result.error){remote=[];label.textContent=result.error;return}
-    if(Array.isArray(result.missing)&&result.day===selected&&res.ok){
+    if(Array.isArray(result.missing)&&Array.isArray(result.items)&&result.day===selected&&res.ok){
      remote=result.items
-     label.textContent=(result.missing.length?result.missing.join(' · ')+' 미연결 · 일부 조회':'Mac 개인 · Google 업무')+' · '+date(Date.now()).slice(11)
+     const count=(name,personal)=>result.missing.includes(name)?'미연결':remote.filter(e=>e.mac===personal).length+'건'
+     label.textContent='업무 일정 '+count('Google 업무',false)+'  ·  개인 일정 '+count('Mac 개인',true)+'  ·  '+date(Date.now()).slice(11)+' 조회'
      return
     }
     if(!res.ok||result.day!==selected||!Array.isArray(result.items))throw Error()
@@ -520,6 +531,14 @@ function dailyBoard(){
   list.className='rows '+(offset?'forward':'back');list.scrollTop=0
   loadAgenda();paintBoard()
  }
+ $('#agendaDate').onchange=e=>{
+  const value=e.target.value
+  const diff=(Date.parse(value)-Date.parse(today))/86400000
+  if(!Number.isInteger(diff)||Math.abs(diff)>3650){e.target.value=selectedDay();return}
+  slide(diff)
+ }
+ $('#agendaDate').min=new Date(Date.parse(today)-3650*86400000).toISOString().slice(0,10)
+ $('#agendaDate').max=new Date(Date.parse(today)+3650*86400000).toISOString().slice(0,10)
  $('#todayBtn').onclick=()=>slide(0)
  $('#tomorrowBtn').onclick=()=>slide(1)
  const slider=$('#daySlider')

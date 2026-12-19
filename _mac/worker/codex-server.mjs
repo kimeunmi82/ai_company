@@ -1,3 +1,8 @@
+// Stop a launchd worker when its native supervisor exits during an update.
+if(process.env.ALEX_AGENT==='1'){
+ const supervisor=process.ppid
+ setInterval(()=>{if(process.ppid===1||process.ppid!==supervisor)process.exit(0)},1500).unref()
+}
 import {createServer} from 'node:http'
 import {mkdirSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'

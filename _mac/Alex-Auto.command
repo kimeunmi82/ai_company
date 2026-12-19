@@ -15,6 +15,20 @@ stop_alex_jobs(){
   if launchctl print "$domain/$label" >/dev/null 2>&1; then launchctl bootout "$domain/$label"; fi
   rm -f "$agents/$label.plist"
  done
+ # A previous launcher may have exited while its Node child still owns a port.
+ # Only retire this user's orphaned workers in the installed Alex directory.
+ local pid cmd parent
+ for pid in $(pgrep -u "$(id -u)" -x node || true); do
+  parent=$(ps -p "$pid" -o ppid= | tr -d ' ') || continue
+  [[ "$parent" == 1 ]] || continue
+  cmd=$(ps -p "$pid" -o command=) || continue
+  case "$cmd" in
+   "/opt/homebrew/bin/node worker/preview.mjs"|"/usr/local/bin/node worker/preview.mjs"|"/opt/homebrew/bin/node worker/codex-server.mjs"|"/usr/local/bin/node worker/codex-server.mjs"|"/opt/homebrew/bin/node worker/telegram.mjs"|"/usr/local/bin/node worker/telegram.mjs") ;;
+   *) continue;;
+  esac
+  lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | grep -Fxq "n$root" || continue
+  kill -TERM "$pid" 2>/dev/null || true
+ done
 }
 alex_status(){
  for job in $jobs; do
