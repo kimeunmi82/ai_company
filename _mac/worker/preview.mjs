@@ -19,12 +19,12 @@ createServer(async(req,res)=>{
   if(path==='/tg')return await panel(req,res,origin)
   if(req.method==='GET'&&['/','/index.html'].includes(path)){
    res.setHeader('Content-Type','text/html;charset=utf-8')
-   return res.end(readFileSync(pages+'index.html','utf8').replace('<div class="deskTop">',()=>readFileSync('worker/telegram-panel.html','utf8')+'<div class="deskTop">').replace("connect-src 'self';","connect-src 'self' http://127.0.0.1:4181;").replace('<title>','<meta name="office-agenda" content="local"><title>'))
+   return res.end(readFileSync(pages+'index.html','utf8').replace('<div class="deskTop">',()=>readFileSync('worker/telegram-panel.html','utf8')+'<div class="deskTop">').replace("connect-src 'self'","connect-src 'self' http://127.0.0.1:4181").replace('<title>','<meta name="office-agenda" content="local"><title>'))
   }
   if(path==='/status'&&req.method==='GET'){
    const db=existsSync('.local/office.sqlite')?new DatabaseSync('.local/office.sqlite',{readOnly:true}):null
    try{
-    const rows=db?.prepare('SELECT staff,state,at FROM work ORDER BY at DESC').all()??[]
+    const rows=db?.prepare(`SELECT w.staff,w.state,w.at,substr(a.message,1,240) AS task,d.number FROM work w LEFT JOIN delivery d ON w.run=d.run LEFT JOIN alex_requests a ON a.number=d.number AND a.owner='local' ORDER BY w.at DESC`).all()??[]
     return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({now:Date.now(),rows}))
    }finally{db?.close()}
   }

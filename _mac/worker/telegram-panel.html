@@ -23,6 +23,7 @@
    const signature=JSON.stringify(data.jobs)
    if(signature===previous)return
    previous=signature
+   window.dispatchEvent(new CustomEvent('office-tasks',{detail:data.jobs}))
    const list=get('tgList')
    list.replaceChildren()
    if(!data.jobs.length)list.textContent='접수된 지시가 없습니다.'
@@ -43,7 +44,7 @@
     }
     row.append(b)
    }
-  }catch{get('tgInfo').textContent='조회 실패'}
+  }catch{previous=null;window.dispatchEvent(new CustomEvent('office-tasks',{detail:null}));get('tgInfo').textContent='조회 실패'}
  }
  f.onsubmit=async e=>{
   e.preventDefault()

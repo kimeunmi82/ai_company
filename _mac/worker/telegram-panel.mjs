@@ -7,7 +7,7 @@ export async function panel(req,res,origin){
  res.setHeader('Content-Type','application/json')
  const active=q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tg_config'").first()&&q('SELECT bot,seen FROM tg_config WHERE owner IS NOT NULL ORDER BY seen DESC LIMIT 1').first()
  if(!active)return res.writeHead(req.method==='GET'?200:409).end('{"jobs":[],"paired":false}')
- const select="SELECT j.number,j.decision,a.message,d.result,w.at,w.state FROM tg_jobs j JOIN alex_requests a USING(number) JOIN delivery d USING(number) LEFT JOIN work w ON w.run=d.run AND w.staff='Alex' WHERE j.bot=?"
+ const select="SELECT j.number,j.decision,a.message,a.created_at,CASE WHEN a.request_id LIKE 'tg-%' THEN 'telegram' ELSE 'pc' END AS channel,d.result,w.at,w.state FROM tg_jobs j JOIN alex_requests a USING(number) JOIN delivery d USING(number) LEFT JOIN work w ON w.run=d.run AND w.staff='Alex' WHERE j.bot=?"
  if(req.method==='GET'){
   const jobs=q(select+" ORDER BY (coalesce(w.state,'') IN ('완료','오류')),j.number DESC LIMIT 100",active.bot).all().results
   return res.end(JSON.stringify({paired:true,online:Date.now()-active.seen<30000,jobs}))
