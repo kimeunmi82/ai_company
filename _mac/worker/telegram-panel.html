@@ -60,3 +60,44 @@
  refreshTelegram();setInterval(()=>{if(!document.hidden)refreshTelegram()},5000)
 })()
 </script>
+<script>
+;(()=>{
+ const url='http://127.0.0.1:4181/alex'
+ const tag=document.createElement('span')
+ document.querySelector('#tgInfo').after(tag)
+ let ready=false,busy=false,last,id
+ function describe(){
+  const p=document.querySelector('#compose p')
+  if(p)p.textContent=ready?'Codex · 이 Mac에서 처리 후 업무함과 텔레그램에 보고합니다. 외부 실행은 하지 않습니다.':'Mac에서 Codex-Alex.command와 Telegram-Alex.command 연결을 확인해 주세요.'
+ }
+ async function check(){
+  try{ready=(await (await fetch(url,{signal:AbortSignal.timeout(2000)})).json()).ready===true}catch{ready=false}
+  tag.textContent=ready?' · Codex 연결됨':' · Codex 연결 대기'
+  describe()
+ }
+ document.addEventListener('DOMContentLoaded',()=>{check();setInterval(()=>{if(!document.hidden)check()},6000)})
+ document.addEventListener('submit',async e=>{
+  if(e.target.id!=='compose')return
+  e.preventDefault();e.stopImmediatePropagation()
+  const f=e.target,out=f.querySelector('output'),field=f.querySelector('textarea'),button=f.querySelector('[type=submit]')
+  if(busy||!field.value.trim())return
+  const kind=document.getElementById('kind').value,team=document.getElementById('team')
+  const message=(kind==='업무 지시'&&!team.selectedIndex?'':kind+' · '+team.value+'\n')+field.value.trim()
+  if(message.length>4000){out.textContent='4,000자 이내로 나누어 주세요.';return}
+  if(last!==message){id='pc-'+crypto.randomUUID();last=message}
+  busy=button.disabled=true
+  out.textContent='Alex 접수 중…'
+  try{
+   const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Office':'1'},body:JSON.stringify({id,message}),signal:AbortSignal.timeout(8000)})
+   if(!res.ok)throw Error()
+   const data=await res.json()
+   if(!Number.isSafeInteger(data.number))throw Error()
+   last=null
+   out.textContent='Alex #'+data.number+' 접수 · 텔레그램 업무함에서 확인하세요.'
+   if(field.value.trim()&&document.getElementById('request').open)finishRequest()
+   document.getElementById('tgPanel').open=true
+  }catch{out.textContent='접수 미확인 · Codex와 텔레그램 연결 및 업무함을 확인해 주세요.'}
+  finally{busy=button.disabled=false}
+ },true)
+})()
+</script>

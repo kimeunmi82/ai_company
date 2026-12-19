@@ -3,27 +3,16 @@ set -eu
 cd "$(dirname "$0")"
 umask 077
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-mkdir -p .local
-if [[ ! -x .local/calendar-reader || worker/calendar-reader.m -nt .local/calendar-reader || worker/calendar-info.plist -nt .local/calendar-reader ]]; then
- clang -fobjc-arc -fblocks -framework Foundation -framework EventKit -Wl,-sectcreate,__TEXT,__info_plist,worker/calendar-info.plist worker/calendar-reader.m -o .local/calendar-reader
+sh worker/calendar-build.sh
+if [[ "${1:-}" == --select ]]; then rm -f .local/business-calendar; fi
+if [[ ! -s .local/calendar-id ]]; then
+ echo 'Mac 캘린더에 동기화한 업무용 Google 기본 캘린더의 이메일을 입력하세요. 건너뛰려면 Return을 누르세요.'
+ IFS= read -r account
+ if [[ "$account" == *@* ]]; then print -r -- "$account" > .local/calendar-id; fi
 fi
-if ! .local/calendar-reader --connect; then
- echo "시스템 설정 → 개인정보 보호 및 보안 → 캘린더에서 터미널의 전체 접근 권한을 확인하세요. NO_DEFAULT_CALENDAR라면 Mac 캘린더 설정에서 기본 캘린더를 지정하세요."
+if ! .local/agenda-reader --connect; then
+ echo "시스템 설정 → 개인정보 보호 및 보안 → 캘린더에서 터미널의 전체 접근 권한을 확인하세요. Mac 캘린더에서 기본 개인 캘린더와 업무용 Google 계정도 확인하세요."
  exit 1
 fi
-if ! curl -fsS -o /dev/null http://127.0.0.1:4180/; then
- node worker/preview.mjs &
- server=$!
- trap 'kill "$server" 2>/dev/null || true' EXIT
-fi
-echo "오늘과 내일 일정 동기화 중 · 중지하려면 Control+C"
-while true; do
- for offset in 0 1; do
-  day=$(TZ=Asia/Seoul /bin/date -v+${offset}d +%F)
-  if .local/calendar-reader "$day" > ".local/mac-agenda-$offset.tmp"; then
-   mv ".local/mac-agenda-$offset.tmp" ".local/mac-agenda-$day.json"
-  fi
- done
- find .local -maxdepth 1 -name 'mac-agenda-20??-??-??.json' -mtime +2 -delete
- sleep 15
-done
+echo '앞으로 요청 시 Mac 캘린더에서 직접 조회합니다. 실시간 반영은 Mac 계정 동기화 상태에 따릅니다.'
+if ! curl -fs -o /dev/null http://127.0.0.1:4180/; then exec node worker/preview.mjs; fi

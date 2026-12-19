@@ -1,10 +1,12 @@
 import {acceptReply} from './pc-replies.mjs'
 import {panel} from './telegram-panel.mjs'
 import {createServer} from 'node:http'
-import {mkdirSync,readFileSync,existsSync,statSync} from 'node:fs'
+import {readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
+import {collect} from './agenda-query.mjs'
 process.umask(0o077)
-mkdirSync('.local',{recursive:true,mode:0o700})
+mkdirSync('.local',{recursive:true})
+const pages=existsSync('pages/index.html')?'pages/':'../'
 const host='127.0.0.1:4180', origin='http://'+host
 createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
@@ -17,7 +19,7 @@ createServer(async(req,res)=>{
   if(path==='/tg')return await panel(req,res,origin)
   if(req.method==='GET'&&['/','/index.html'].includes(path)){
    res.setHeader('Content-Type','text/html;charset=utf-8')
-   return res.end(readFileSync('../index.html','utf8').replace('<div class="deskTop">',()=>readFileSync('worker/telegram-panel.html','utf8')+'<div class="deskTop">').replace('<title>','<meta name="office-agenda" content="local"><title>'))
+   return res.end(readFileSync(pages+'index.html','utf8').replace('<div class="deskTop">',()=>readFileSync('worker/telegram-panel.html','utf8')+'<div class="deskTop">').replace("connect-src 'self';","connect-src 'self' http://127.0.0.1:4181;").replace('<title>','<meta name="office-agenda" content="local"><title>'))
   }
   if(path==='/status'&&req.method==='GET'){
    const db=existsSync('.local/office.sqlite')?new DatabaseSync('.local/office.sqlite',{readOnly:true}):null
@@ -28,18 +30,13 @@ createServer(async(req,res)=>{
   }
   if(path==='/alex-chrome.zip'&&req.method==='GET'){
    res.setHeader('Content-Type','application/zip')
-   return res.end(readFileSync('../alex-chrome.zip'))
+   return res.end(readFileSync(pages+'alex-chrome.zip'))
   }
   if(path!=='/agenda'||req.method!=='POST'||req.headers.origin!==origin||req.headers['x-office']!=='1'||!['0','1'].includes(req.headers['x-day']))return res.writeHead(403).end()
   const day=new Date(Date.now()+32400000+Number(req.headers['x-day'])*86400000).toISOString().slice(0,10)
   res.setHeader('Content-Type','application/json')
-  const cache='.local/mac-agenda-'+day+'.json'
-  if(existsSync(cache)){
-   const time=statSync(cache).mtimeMs
-   const items=JSON.parse(readFileSync(cache,'utf8'))
-   const checked=Date.now()-time>45000?new Date(time+32400000).toISOString().slice(5,16).replace('T',' '):null
-   return res.end(JSON.stringify({day,items,checked,mac:true}))
-  }
-  res.writeHead(503).end(JSON.stringify({mac:true}))
+  const {items,missing,error}=collect({days:[day],kinds:['개인','업무']})
+  if(missing.length===2)return res.writeHead(503).end(JSON.stringify({error:error||'캘린더 연결을 확인하세요.'}))
+  return res.end(JSON.stringify({day,items,missing}))
  }catch{res.writeHead(503).end('{}')}
 }).listen(4180,'127.0.0.1',()=>console.log(origin))
