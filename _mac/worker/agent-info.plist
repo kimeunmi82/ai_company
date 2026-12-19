@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>Alex</string>
+<key>CFBundleName</key><string>AI OFFICE Alex</string>
+<key>CFBundleIdentifier</key><string>local.aioffice.agent</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSUIElement</key><true/>
+<key>NSCalendarsFullAccessUsageDescription</key><string>대표님의 개인 일정과 Mac에 동기화된 Google 업무 일정을 조회합니다. 일정 변경은 하지 않습니다.</string>
+</dict></plist>

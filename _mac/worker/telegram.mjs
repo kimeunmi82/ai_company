@@ -126,6 +126,7 @@ async function main(){
  stage='Mac 업무 데이터베이스 연결'
  mkdirSync('.local',{recursive:true})
  const db=openOffice('.local/office.sqlite'),bot=officeBot(db,me.id),pc=replies(db)
+ if(process.env.ALEX_AGENT==='1'&&!bot.config().owner)throw Error('pairing')
  console.log('Alex · @'+me.username)
  if(!bot.config().owner)console.log('10분 안에 본인의 텔레그램에서 아래 링크를 열고 시작을 누르세요. 링크를 공유하지 마세요.\nhttps://t.me/'+me.username+'?start='+bot.key)
  else console.log('등록된 대표님 개인 대화와 연결했습니다.')
